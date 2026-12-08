@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Settings
@@ -31,6 +32,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,11 +66,14 @@ import androidx.compose.ui.unit.sp
 import com.dongheon.dailyquote.Prefs
 import com.dongheon.dailyquote.Quote
 import com.dongheon.dailyquote.Quotes
+import com.dongheon.dailyquote.answers.Answer
+import com.dongheon.dailyquote.answers.AnswerPolicy
+import com.dongheon.dailyquote.answers.Answers
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private enum class Tab(val label: String) { Today("오늘"), Favorites("즐겨찾기"), Settings("설정") }
+private enum class Tab(val label: String) { Today("오늘"), AnswerBook("해답서"), Favorites("보관함"), Settings("설정") }
 
 @Composable
 fun DailyQuoteApp(
@@ -81,6 +86,12 @@ fun DailyQuoteApp(
     val toggleFavorite: (Quote) -> Unit = { q ->
         favorites = if (q.id in favorites) favorites - q.id else favorites + q.id
         prefs.favoriteIds = favorites
+    }
+    val context = LocalContext.current
+    var savedAnswers by remember { mutableStateOf(AnswerPolicy.savedAnswerIds(context)) }
+    val toggleSaved: (Answer) -> Unit = { a ->
+        savedAnswers = if (a.id in savedAnswers) savedAnswers - a.id else savedAnswers + a.id
+        AnswerPolicy.setSaved(context, savedAnswers)
     }
 
     Scaffold(
@@ -95,6 +106,7 @@ fun DailyQuoteApp(
                             Icon(
                                 when (t) {
                                     Tab.Today -> Icons.Filled.FormatQuote
+                                    Tab.AnswerBook -> Icons.Filled.AutoStories
                                     Tab.Favorites -> Icons.Filled.Favorite
                                     Tab.Settings -> Icons.Filled.Settings
                                 },
@@ -110,7 +122,8 @@ fun DailyQuoteApp(
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (tab) {
                 Tab.Today -> TodayScreen(favorites, toggleFavorite, onShare)
-                Tab.Favorites -> FavoritesScreen(favorites, toggleFavorite, onShare)
+                Tab.AnswerBook -> AnswerBookScreen(savedAnswers, toggleSaved)
+                Tab.Favorites -> FavoritesScreen(favorites, toggleFavorite, onShare, savedAnswers, toggleSaved)
                 Tab.Settings -> SettingsScreen(prefs, onReminderChanged)
             }
         }
@@ -220,22 +233,52 @@ private fun FavoritesScreen(
     favorites: Set<Int>,
     toggleFavorite: (Quote) -> Unit,
     onShare: (Quote) -> Unit,
+    savedAnswers: Set<Int>,
+    toggleSaved: (Answer) -> Unit,
 ) {
+    var showAnswers by rememberSaveable { mutableStateOf(false) }
     val list = Quotes.all.filter { it.id in favorites }
+    val answers = Answers.all.filter { it.id in savedAnswers }
     Column(Modifier.fillMaxSize().padding(top = 32.dp)) {
         Text(
-            "즐겨찾기",
+            "보관함",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
-        Spacer(Modifier.height(16.dp))
-        if (list.isEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !showAnswers, onClick = { showAnswers = false }, label = { Text("♥ 글 ${list.size}") })
+            FilterChip(selected = showAnswers, onClick = { showAnswers = true }, label = { Text("💖 해답 ${answers.size}") })
+        }
+        Spacer(Modifier.height(8.dp))
+        val empty = if (showAnswers) answers.isEmpty() else list.isEmpty()
+        if (empty) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    "마음에 드는 글에 ♥를 눌러 모아 보세요.",
+                    if (showAnswers) "해답서에서 '마음에 새기기'를 누르면 여기에 모여요."
+                    else "마음에 드는 글에 ♥를 눌러 모아 보세요.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        } else if (showAnswers) {
+            LazyColumn {
+                items(answers, key = { "a" + it.id }) { a ->
+                    ListItem(
+                        headlineContent = { Text(a.text, fontFamily = FontFamily.Serif) },
+                        supportingContent = { Text("🔮 오글 처방전 · #${a.tone.label}") },
+                        trailingContent = {
+                            IconButton(onClick = { toggleSaved(a) }) {
+                                Icon(
+                                    Icons.Filled.Favorite,
+                                    contentDescription = "보관 해제",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
+                    )
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                }
             }
         } else {
             LazyColumn {

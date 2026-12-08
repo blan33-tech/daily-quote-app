@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 큰따옴표 모양 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36,40 h14 v14 c0,8 -4,14 -12,16 l-2,-4 c4,-2 6,-5 6,-8 h-6 z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M58,40 h14 v14 c0,8 -4,14 -12,16 l-2,-4 c4,-2 6,-5 6,-8 h-6 z" />
+</vector>

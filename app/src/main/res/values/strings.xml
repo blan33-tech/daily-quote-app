@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">오늘의 글귀</string>
-    <string name="channel_name">오늘의 글귀 알림</string>
-    <string name="channel_desc">매일 정해진 시간에 좋은 글귀를 보내드려요</string>
+    <string name="app_name">오글</string>
+    <string name="channel_name">오늘의 글 알림</string>
+    <string name="channel_desc">매일 정해진 시간에 좋은 글을 보내드려요</string>
 </resources>

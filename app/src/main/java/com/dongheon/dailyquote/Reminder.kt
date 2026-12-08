@@ -64,6 +64,7 @@ object Reminder {
         ) return
 
         createChannel(context)
+        Quotes.ensureLoaded(context)
         val quote = Quotes.forDay(LocalDate.now().toEpochDay())
         val open = PendingIntent.getActivity(
             context, 0,
@@ -72,7 +73,7 @@ object Reminder {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_quote)
-            .setContentTitle("오늘의 글귀")
+            .setContentTitle("오늘의 글")
             .setContentText(quote.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText("${quote.text}\n— ${quote.author}"))
             .setContentIntent(open)

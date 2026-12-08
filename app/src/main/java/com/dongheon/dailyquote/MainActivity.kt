@@ -9,12 +9,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.dongheon.dailyquote.ui.DailyQuoteApp
 import com.dongheon.dailyquote.ui.DailyQuoteTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Quotes.ensureLoaded(this)
+        Quotes.scheduleDailySync(this)
+        lifecycleScope.launch { Quotes.refresh(this@MainActivity) }
         Reminder.createChannel(this)
         Reminder.schedule(this)
 
@@ -42,6 +47,6 @@ class MainActivity : ComponentActivity() {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, "\"${quote.text}\"\n— ${quote.author}")
         }
-        startActivity(Intent.createChooser(send, "글귀 공유하기"))
+        startActivity(Intent.createChooser(send, "글 공유하기"))
     }
 }

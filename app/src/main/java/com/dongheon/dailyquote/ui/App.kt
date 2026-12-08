@@ -49,6 +49,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -121,9 +124,10 @@ private fun TodayScreen(
     onShare: (Quote) -> Unit,
 ) {
     val today = remember { LocalDate.now() }
-    val todayQuote = remember(today) { Quotes.forDay(today.toEpochDay()) }
-    var shownId by rememberSaveable { mutableIntStateOf(todayQuote.id) }
-    val quote = Quotes.byId(shownId) ?: todayQuote
+    val todayQuote = remember(today, Quotes.all) { Quotes.forDay(today.toEpochDay()) }
+    // null이면 오늘의 글을 보여 줍니다.
+    var shownId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val quote = shownId?.let { Quotes.byId(it) } ?: todayQuote
     val dateText = remember(today) {
         today.format(DateTimeFormatter.ofPattern("M월 d일 EEEE", Locale.KOREAN))
     }
@@ -138,7 +142,7 @@ private fun TodayScreen(
         Text(dateText, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         Text(
-            if (quote.id == todayQuote.id) "오늘의 글귀" else "다른 글귀",
+            if (quote.id == todayQuote.id) "오늘의 글" else "다른 글",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
@@ -164,16 +168,16 @@ private fun TodayScreen(
             }
             FilledTonalButton(onClick = {
                 var next = Quotes.all.random().id
-                while (next == shownId && Quotes.all.size > 1) next = Quotes.all.random().id
+                while (next == quote.id && Quotes.all.size > 1) next = Quotes.all.random().id
                 shownId = next
             }) {
                 Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(6.dp))
-                Text("다른 글귀")
+                Text("다른 글")
             }
         }
         if (quote.id != todayQuote.id) {
-            TextButton(onClick = { shownId = todayQuote.id }) { Text("오늘의 글귀로 돌아가기") }
+            TextButton(onClick = { shownId = null }) { Text("오늘의 글로 돌아가기") }
         }
     }
 }
@@ -229,7 +233,7 @@ private fun FavoritesScreen(
         if (list.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    "마음에 드는 글귀에 ♥를 눌러 모아 보세요.",
+                    "마음에 드는 글에 ♥를 눌러 모아 보세요.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -268,6 +272,10 @@ private fun SettingsScreen(prefs: Prefs, onReminderChanged: () -> Unit) {
     var hour by remember { mutableIntStateOf(prefs.reminderHour) }
     var minute by remember { mutableIntStateOf(prefs.reminderMinute) }
     var showPicker by remember { mutableStateOf(false) }
+    var syncing by remember { mutableStateOf(false) }
+    var syncMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     Column(Modifier.fillMaxSize().padding(top = 32.dp)) {
         Text(
@@ -278,8 +286,8 @@ private fun SettingsScreen(prefs: Prefs, onReminderChanged: () -> Unit) {
         )
         Spacer(Modifier.height(16.dp))
         ListItem(
-            headlineContent = { Text("매일 글귀 알림") },
-            supportingContent = { Text("정한 시간에 오늘의 글귀를 알림으로 보내드려요") },
+            headlineContent = { Text("매일 글 알림") },
+            supportingContent = { Text("정한 시간에 오늘의 글을 알림으로 보내드려요") },
             trailingContent = {
                 Switch(checked = enabled, onCheckedChange = {
                     enabled = it
@@ -297,10 +305,29 @@ private fun SettingsScreen(prefs: Prefs, onReminderChanged: () -> Unit) {
             },
         )
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        Text(
-            "글귀 ${Quotes.all.size}개가 들어 있어요.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 24.dp),
+        ListItem(
+            headlineContent = { Text("글 ${Quotes.all.size}개") },
+            supportingContent = {
+                Text(
+                    syncMessage ?: (if (Quotes.updatedLabel.isNotEmpty()) "목록 업데이트: ${Quotes.updatedLabel} · " else "") +
+                        "매일 자동으로 새 글을 받아와요"
+                )
+            },
+            trailingContent = {
+                TextButton(
+                    enabled = !syncing,
+                    onClick = {
+                        syncing = true
+                        scope.launch {
+                            val before = Quotes.all.size
+                            Quotes.refresh(context)
+                            val added = Quotes.all.size - before
+                            syncMessage = if (added > 0) "새 글 ${added}개를 받았어요" else "이미 최신 목록이에요"
+                            syncing = false
+                        }
+                    },
+                ) { Text(if (syncing) "받는 중…" else "지금 받기") }
+            },
         )
     }
 

@@ -8,7 +8,7 @@
 
 ## APK 받기
 `main` 브랜치에 올릴 때마다 GitHub Actions가 APK를 빌드합니다.
-저장소 **Actions → Build APK → 최근 실행 → Artifacts → daily-quote-apk** 에서 받을 수 있어요.
+휴대폰에서 저장소의 **Releases → 최신 버전 → daily-quote.apk** 를 받아 설치하면 됩니다.
 
 ## 글귀 추가하기
 `app/src/main/java/com/dongheon/dailyquote/Quotes.kt`의 목록 끝에 `"글귀" to "출처",` 한 줄을 추가하면 됩니다.

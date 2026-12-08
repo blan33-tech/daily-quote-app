@@ -12,8 +12,8 @@ android {
         applicationId = "com.dongheon.dailyquote"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "2.0"
 
         val admobAppId = providers.gradleProperty("ogeul.admob.appId").get()
         val admobRewardedId = providers.gradleProperty("ogeul.admob.rewardedId").get()

@@ -19,6 +19,9 @@ import androidx.core.app.NotificationManagerCompat
 import com.dongheon.dailyquote.MainActivity
 import com.dongheon.dailyquote.Quotes
 import com.dongheon.dailyquote.R
+import com.dongheon.dailyquote.data.AppStore
+import com.dongheon.dailyquote.data.Content
+import com.dongheon.dailyquote.i18n.t
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -36,11 +39,17 @@ data class WakeAlarm(
     val minute: Int,
     val days: Set<Int> = emptySet(),
     val enabled: Boolean = true,
+    val label: String = "",
+    /** "ring" = 알람음, "vibrate" = 진동만 */
+    val soundType: String = "ring",
 )
 
 /** 알람 목록 저장·예약·울림을 담당합니다. */
 object WakeAlarms {
     const val CHANNEL_ID = "wake_alarm_v1"
+    const val CHANNEL_VIBE_ID = "wake_alarm_vibe_v1"
+    const val EXTRA_PREVIEW = "preview"
+    const val EXTRA_LABEL = "label"
     const val EXTRA_ALARM_ID = "alarm_id"
     const val EXTRA_SNOOZE = "snooze"
     const val SNOOZE_MINUTES = 5L
@@ -66,6 +75,8 @@ object WakeAlarms {
                 minute = o.getInt("minute"),
                 days = (0 until d.length()).map { d.getInt(it) }.toSet(),
                 enabled = o.getBoolean("enabled"),
+                label = o.optString("label"),
+                soundType = o.optString("soundType", "ring"),
             )
         }.sortedWith(compareBy({ it.hour }, { it.minute }))
         loaded = true
@@ -79,6 +90,7 @@ object WakeAlarms {
                 JSONObject()
                     .put("id", a.id).put("hour", a.hour).put("minute", a.minute)
                     .put("days", JSONArray(a.days.sorted())).put("enabled", a.enabled)
+                    .put("label", a.label).put("soundType", a.soundType)
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
@@ -88,9 +100,9 @@ object WakeAlarms {
         load(context); return list.firstOrNull { it.id == id }
     }
 
-    fun add(context: Context, hour: Int, minute: Int, days: Set<Int>): WakeAlarm {
+    fun add(context: Context, hour: Int, minute: Int, days: Set<Int>, label: String = "", soundType: String = "ring"): WakeAlarm {
         load(context)
-        val a = WakeAlarm((list.maxOfOrNull { it.id } ?: 0) + 1, hour, minute, days, true)
+        val a = WakeAlarm((list.maxOfOrNull { it.id } ?: 0) + 1, hour, minute, days, true, label, soundType)
         save(context, list + a)
         schedule(context, a)
         return a
@@ -165,8 +177,17 @@ object WakeAlarms {
     }
 
     fun createChannel(context: Context) {
-        val channel = NotificationChannel(CHANNEL_ID, "기상 알람", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "설정한 시간에 오늘의 글과 함께 깨워 드려요"
+        AppStore.init(context)
+        val vibe = NotificationChannel(CHANNEL_VIBE_ID, t("channel_alarm") + " (📳)", NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 800, 600, 800, 600)
+            setBypassDnd(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(vibe)
+        val channel = NotificationChannel(CHANNEL_ID, t("channel_alarm"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = t("al_sub")
             setSound(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
@@ -189,10 +210,12 @@ object WakeAlarms {
     fun ring(context: Context, alarmId: Int) {
         createChannel(context)
         Quotes.ensureLoaded(context)
-        val quote = Quotes.forDay(LocalDate.now().toEpochDay())
+        val quote = Content.todayQuote(AppStore.locale, LocalDate.now().toEpochDay())
+        val alarm = byId(context, alarmId)
 
         val ringIntent = Intent(context, AlarmRingActivity::class.java)
             .putExtra(EXTRA_ALARM_ID, alarmId)
+            .putExtra(EXTRA_LABEL, alarm?.label ?: "")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
         val fullScreen = PendingIntent.getActivity(
             context, alarmId, ringIntent,
@@ -205,9 +228,10 @@ object WakeAlarms {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val n = NotificationCompat.Builder(context, CHANNEL_ID)
+        val channelId = if (alarm?.soundType == "vibrate") CHANNEL_VIBE_ID else CHANNEL_ID
+        val n = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_quote)
-            .setContentTitle("⏰ 좋은 아침이에요")
+            .setContentTitle(alarm?.label?.takeIf { it.isNotBlank() }?.let { "⏰ $it" } ?: t("ring_title"))
             .setContentText(quote.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText("${quote.text}\n— ${quote.author}"))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -216,8 +240,8 @@ object WakeAlarms {
             .setOngoing(true)
             .setFullScreenIntent(fullScreen, true)
             .setContentIntent(fullScreen)
-            .addAction(0, "일어났어요", action(ACTION_DISMISS, 1))
-            .addAction(0, "${SNOOZE_MINUTES}분 뒤 다시", action(ACTION_SNOOZE, 2))
+            .addAction(0, t("notif_dismiss"), action(ACTION_DISMISS, 1))
+            .addAction(0, t("notif_snooze", SNOOZE_MINUTES), action(ACTION_SNOOZE, 2))
             .build()
         n.flags = n.flags or Notification.FLAG_INSISTENT // 끌 때까지 소리 반복
         runCatching { NotificationManagerCompat.from(context).notify(notificationId(alarmId), n) }

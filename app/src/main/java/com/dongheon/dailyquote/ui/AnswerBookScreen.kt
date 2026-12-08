@@ -68,7 +68,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dongheon.dailyquote.ShareImage
+import com.dongheon.dailyquote.data.AppStore
+import com.dongheon.dailyquote.i18n.t
 import com.dongheon.dailyquote.answers.Answer
 import com.dongheon.dailyquote.answers.AnswerPolicy
 import com.dongheon.dailyquote.answers.Answers
@@ -84,15 +85,13 @@ import android.content.ContextWrapper
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
-private val CoverDark = Color(0xFF6B3F27)
-private val CoverLight = Color(0xFF9A5F3A)
-private val Gold = Color(0xFFE9C27A)
+private val CoverDark = Color(0xFFE0603F)
+private val CoverLight = Color(0xFFFEB47B)
+private val Gold = Color(0xFFFFF6E3)
 
 @Composable
-fun AnswerBookScreen(
-    savedAnswers: Set<Int>,
-    toggleSaved: (Answer) -> Unit,
-) {
+fun AnswerBookScreen() {
+    var sharingAnswer by remember { mutableStateOf<Answer?>(null) }
     val context = LocalContext.current
     val mockAd = remember { MockRewardedAdLauncher() }
     val adLauncher: RewardedAdLauncher = remember {
@@ -124,7 +123,7 @@ fun AnswerBookScreen(
     fun watchAd() {
         showAdIntro = false
         adLoading = true
-        info = "광고를 불러오는 중…"
+        info = "ad_loading"
         adLauncher.showRewardedAdForAnswer(
             onRewarded = {
                 adLoading = false
@@ -133,11 +132,11 @@ fun AnswerBookScreen(
             onDismissed = { failedToLoad ->
                 adLoading = false
                 if (failedToLoad) {
-                    Toast.makeText(context, "광고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", Toast.LENGTH_SHORT).show()
-                    info = "광고를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 꾹 눌러 주세요."
+                    Toast.makeText(context, t("ad_fail_toast"), Toast.LENGTH_SHORT).show()
+                    info = "ad_fail_info"
                 } else {
-                    Toast.makeText(context, "광고를 끝까지 보셔야 오글 해답서가 열립니다!", Toast.LENGTH_SHORT).show()
-                    info = "아쉽지만 해답 책장이 닫혔어요. 다시 도전해 볼까요?"
+                    Toast.makeText(context, t("ad_closed_toast"), Toast.LENGTH_SHORT).show()
+                    info = "ad_closed_info"
                 }
             },
         )
@@ -150,18 +149,24 @@ fun AnswerBookScreen(
 
     mockAd.Host()
 
+    sharingAnswer?.let { a ->
+        ShareCardDialog(
+            title = t("ab_result_title"),
+            body = Answers.textOf(a, AppStore.locale),
+            footer = t("ab_title"),
+            onDismiss = { sharingAnswer = null },
+        )
+    }
+
     if (showAdIntro) {
         AlertDialog(
             onDismissRequest = { showAdIntro = false },
-            title = { Text("🎬 보상형 광고") },
+            title = { Text(t("ad_title")) },
             text = {
-                Text(
-                    "오늘의 무료 해답(${AnswerPolicy.FREE_DAILY_ANSWERS}회)을 이미 사용했어요! " +
-                        "짧은 광고를 보고 다음 오글 해답을 받아보세요."
-                )
+                Text(t("ad_intro", AnswerPolicy.FREE_DAILY_ANSWERS))
             },
-            confirmButton = { Button(onClick = ::watchAd) { Text("광고 보고 해답 받기") } },
-            dismissButton = { TextButton(onClick = { showAdIntro = false }) { Text("다음에") } },
+            confirmButton = { Button(onClick = ::watchAd) { Text(t("ad_watch")) } },
+            dismissButton = { TextButton(onClick = { showAdIntro = false }) { Text(t("later")) } },
         )
     }
 
@@ -174,7 +179,7 @@ fun AnswerBookScreen(
     ) {
         StatusBadge(usedToday)
         Spacer(Modifier.height(12.dp))
-        Text("🔮 오글 해답서", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(t("ab_title"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(24.dp))
 
         AnimatedContent(
@@ -190,15 +195,16 @@ fun AnswerBookScreen(
             } else {
                 ResultPhase(
                     answer = answer,
-                    saved = answer.id in savedAnswers,
+                    saved = AppStore.isSaved("a:${answer.id}"),
                     onRetry = { answerId = null },
-                    onToggleSave = { toggleSaved(answer) },
+                    onToggleSave = {
+                        val key = "a:${answer.id}"
+                        val was = AppStore.isSaved(key)
+                        AppStore.toggleSaved(key, "answer", Answers.textOf(answer, AppStore.locale), t("ab_result_title"))
+                        Toast.makeText(context, if (was) t("unsaved_toast") else t("saved_toast"), Toast.LENGTH_SHORT).show()
+                    },
                     onShare = {
-                        val bmp = ShareImage.render("🔮 오글 처방전", answer.text, "오글 해답서")
-                        if (ShareImage.saveToGallery(context, bmp)) {
-                            Toast.makeText(context, "갤러리의 '오글' 앨범에 저장했어요", Toast.LENGTH_SHORT).show()
-                        }
-                        ShareImage.share(context, bmp, "🔮 오글 처방전\n\"${answer.text}\"")
+                        sharingAnswer = answer
                     },
                 )
             }
@@ -211,20 +217,11 @@ private fun StatusBadge(usedToday: Int) {
     val remaining =
         if (AnswerPolicy.ALWAYS_REQUIRE_AD) 0 else (AnswerPolicy.FREE_DAILY_ANSWERS - usedToday).coerceAtLeast(0)
     val text = when {
-        remaining > 0 -> "✨ 오늘 무료 해답 ${remaining}회 남음"
-        AnswerPolicy.ALWAYS_REQUIRE_AD -> "🎬 광고 시청 후 열람"
-        else -> "🎬 ${AnswerPolicy.FREE_DAILY_ANSWERS + 1}회차부터 광고 시청 후 열람"
+        remaining > 0 -> t("ab_badge_free", remaining)
+        AnswerPolicy.ALWAYS_REQUIRE_AD -> t("ab_badge_ad_always")
+        else -> t("ab_badge_ad", AnswerPolicy.FREE_DAILY_ANSWERS + 1)
     }
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-        )
-    }
+    SunsetBadge(text)
 }
 
 @Composable
@@ -239,7 +236,7 @@ private fun AskPhase(info: String?, enabled: Boolean, onAnswerRequested: () -> U
         } else if (heldMillis >= AnswerPolicy.MIN_PRESS_MILLIS) {
             onAnswerRequested()
         } else {
-            Toast.makeText(context, "조금만 더 진심을 담아 꾹 눌러주세요!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, t("ab_too_short"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -284,7 +281,7 @@ private fun AskPhase(info: String?, enabled: Boolean, onAnswerRequested: () -> U
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            "눈을 감고 마음속 고민을 조용히 떠올려 보세요.\n준비가 되면 아래 책을 꾹 눌러주세요.",
+            t("ab_prompt"),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -330,9 +327,9 @@ private fun AskPhase(info: String?, enabled: Boolean, onAnswerRequested: () -> U
         Spacer(Modifier.height(8.dp))
         Text(
             when {
-                charge.value >= 1f -> "이제 손을 떼 보세요 ✨"
-                pressing -> "책장이 넘어가는 중…"
-                else -> info ?: " "
+                charge.value >= 1f -> t("ab_release")
+                pressing -> t("ab_flipping")
+                else -> info?.let { t(it) } ?: " "
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -379,7 +376,7 @@ private fun Book(pressing: Boolean, flip: Float) {
                 Text("🔮", fontSize = 34.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "오글\n해답서",
+                    t("ab_book_title"),
                     color = Gold,
                     fontSize = 26.sp,
                     lineHeight = 32.sp,
@@ -440,20 +437,20 @@ private fun ResultPhase(
         ) {
             Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "🔮 오글 처방전",
+                    t("ab_result_title"),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "#${answer.tone.label}",
+                    "#" + t("tone_" + answer.tone.name.lowercase()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    answer.text,
+                    Answers.textOf(answer, AppStore.locale),
                     fontSize = 23.sp,
                     lineHeight = 35.sp,
                     fontFamily = FontFamily.Serif,
@@ -465,20 +462,14 @@ private fun ResultPhase(
         Spacer(Modifier.height(24.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = onShare, modifier = Modifier.fillMaxWidth()) {
-                Text("📸 처방전 이미지로 저장/공유")
+                Text(t("ab_share"))
             }
             FilledTonalButton(onClick = onToggleSave, modifier = Modifier.fillMaxWidth()) {
-                Text(if (saved) "💖 마음에 새겼어요 (누르면 해제)" else "💖 이 해답 마음에 새기기")
+                Text(if (saved) t("ab_saved") else t("ab_save"))
             }
             OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
-                Text("🔄 다른 고민 다시 묻기")
+                Text(t("ab_retry"))
             }
         }
     }
-}
-
-private tailrec fun Context.findActivity(): Activity = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> error("Activity를 찾을 수 없어요")
 }

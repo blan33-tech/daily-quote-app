@@ -1,6 +1,6 @@
 <resources>
     <style name="Theme.DailyQuote" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#FFF8F1E7</item>
+        <item name="android:statusBarColor">#FFFDFBF7</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowBackground">@color/paper</item>
     </style>

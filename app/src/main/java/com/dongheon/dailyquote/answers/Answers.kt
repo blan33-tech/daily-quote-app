@@ -62,6 +62,13 @@ object Answers {
 
     fun byId(id: Int): Answer? = all.getOrNull(id)
 
+    /** 선택한 언어의 해답 문구 */
+    fun textOf(answer: Answer, locale: String): String = when (locale) {
+        "en" -> com.dongheon.dailyquote.data.Content.answersEn.getOrNull(answer.id)
+        "ja" -> com.dongheon.dailyquote.data.Content.answersJa.getOrNull(answer.id)
+        else -> null
+    } ?: answer.text
+
     fun random(exceptId: Int? = null): Answer {
         var a = all.random()
         while (a.id == exceptId && all.size > 1) a = all.random()

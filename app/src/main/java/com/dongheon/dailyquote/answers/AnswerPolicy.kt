@@ -11,7 +11,7 @@ import java.time.LocalDate
  */
 object AnswerPolicy {
     /** 하루 무료 해답 횟수 */
-    const val FREE_DAILY_ANSWERS = 1
+    const val FREE_DAILY_ANSWERS = 2
 
     /** true면 무료 횟수와 상관없이 첫 회부터 광고를 봐야 합니다. (테스트·정책 변경용) */
     const val ALWAYS_REQUIRE_AD = false

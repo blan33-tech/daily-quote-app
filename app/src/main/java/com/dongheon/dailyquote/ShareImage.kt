@@ -26,17 +26,25 @@ object ShareImage {
     fun render(title: String, body: String, footer: String): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        c.drawColor(Color.parseColor("#F8F1E7"))
+        c.drawColor(Color.parseColor("#FDFBF7"))
+        // 위쪽 코랄→옐로우 띠
+        val band = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                0f, 0f, W.toFloat(), 0f,
+                Color.parseColor("#FF7E5F"), Color.parseColor("#FEB47B"), android.graphics.Shader.TileMode.CLAMP,
+            )
+        }
+        c.drawRect(0f, 0f, W.toFloat(), 24f, band)
 
         val card = RectF(80f, 200f, W - 80f, H - 200f)
         val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#FFFBF5")
+            color = Color.parseColor("#FFFFFF")
             setShadowLayer(24f, 0f, 8f, Color.parseColor("#33000000"))
         }
         c.drawRoundRect(card, 64f, 64f, cardPaint)
 
-        val ink = Color.parseColor("#5B4636")
-        val accent = Color.parseColor("#D9864A")
+        val ink = Color.parseColor("#4A3F35")
+        val accent = Color.parseColor("#FF7E5F")
 
         val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = accent; textSize = 44f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER
@@ -63,14 +71,14 @@ object ShareImage {
         c.restore()
 
         val footPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#8A7563"); textSize = 40f; textAlign = Paint.Align.CENTER
+            color = Color.parseColor("#8C7B6B"); textSize = 40f; textAlign = Paint.Align.CENTER
         }
         c.drawText(footer, W / 2f, card.bottom - 90f, footPaint)
 
         val brand = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#8A7563"); textSize = 36f; textAlign = Paint.Align.CENTER
+            color = Color.parseColor("#8C7B6B"); textSize = 36f; textAlign = Paint.Align.CENTER
         }
-        c.drawText("오글 · 하루 한 번, 기분 좋게 오글거리는 시간", W / 2f, H - 100f, brand)
+        c.drawText(com.dongheon.dailyquote.i18n.t("brand_line"), W / 2f, H - 100f, brand)
         return bmp
     }
 
@@ -101,6 +109,6 @@ object ShareImage {
             putExtra(Intent.EXTRA_TEXT, text)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(send, "처방전 공유하기").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, com.dongheon.dailyquote.i18n.t("share_chooser")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

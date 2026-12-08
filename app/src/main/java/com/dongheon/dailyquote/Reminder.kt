@@ -65,7 +65,10 @@ object Reminder {
 
         createChannel(context)
         Quotes.ensureLoaded(context)
-        val quote = Quotes.forDay(LocalDate.now().toEpochDay())
+        com.dongheon.dailyquote.data.AppStore.init(context)
+        val quote = com.dongheon.dailyquote.data.Content.todayQuote(
+            com.dongheon.dailyquote.data.AppStore.locale, LocalDate.now().toEpochDay(),
+        )
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -73,7 +76,7 @@ object Reminder {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_quote)
-            .setContentTitle("오늘의 글")
+            .setContentTitle(com.dongheon.dailyquote.i18n.t("notif_daily_title"))
             .setContentText(quote.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText("${quote.text}\n— ${quote.author}"))
             .setContentIntent(open)

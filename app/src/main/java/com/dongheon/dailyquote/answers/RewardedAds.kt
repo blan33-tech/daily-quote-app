@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.dongheon.dailyquote.BuildConfig
+import com.dongheon.dailyquote.i18n.t
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -171,13 +172,13 @@ private fun MockRewardedAdDialog(onCompleted: () -> Unit, onClosedEarly: () -> U
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "🎬 테스트 광고",
+                        t("mock_ad_title"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { if (finished) onCompleted() else onClosedEarly() }) {
-                        Icon(Icons.Filled.Close, contentDescription = "닫기")
+                        Icon(Icons.Filled.Close, contentDescription = t("close"))
                     }
                 }
                 Box(
@@ -191,7 +192,7 @@ private fun MockRewardedAdDialog(onCompleted: () -> Unit, onClosedEarly: () -> U
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (finished) "광고 끝!"
+                        if (finished) t("mock_ad_end")
                         else "AD · ${(MOCK_AD_SECONDS - (progress * MOCK_AD_SECONDS).toInt()).coerceAtLeast(1)}",
                         color = Color.White,
                         style = MaterialTheme.typography.headlineMedium,
@@ -200,11 +201,11 @@ private fun MockRewardedAdDialog(onCompleted: () -> Unit, onClosedEarly: () -> U
                 Spacer(Modifier.height(12.dp))
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
-                Text("오글 해답서가 당신을 위한 문장을 고르는 중...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t("ad_picking"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     Button(onClick = onCompleted, enabled = finished) {
-                        Text(if (finished) "시청 완료 · 해답 열기" else "시청 중…")
+                        Text(if (finished) t("mock_ad_done") else t("mock_ad_watching"))
                     }
                 }
             }

@@ -207,7 +207,7 @@ object AppStore {
             com.dongheon.dailyquote.Quotes.ensureLoaded(context)
             oldFavs.mapNotNull { com.dongheon.dailyquote.Quotes.byId(it) }.forEach { q ->
                 if (!isSaved("q:${q.id}")) {
-                    saved = saved + SavedItem("q:${q.id}", "quote", q.text, q.author, now)
+                    saved = saved + SavedItem("q:${q.id}", "quote", q.text, q.author, System.currentTimeMillis())
                 }
             }
             writeSaved()

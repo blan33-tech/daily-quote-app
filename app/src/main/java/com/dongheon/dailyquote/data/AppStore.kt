@@ -95,7 +95,7 @@ object AppStore {
     }
 
     // ---------- 언어 ----------
-    fun setLocale(value: String) {
+    fun changeLocale(value: String) {
         locale = value
         sp.edit().putString("locale", value).apply()
     }

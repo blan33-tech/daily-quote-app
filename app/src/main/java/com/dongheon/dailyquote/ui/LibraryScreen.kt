@@ -428,9 +428,9 @@ private fun SettingsSection(prefs: Prefs, onReminderChanged: () -> Unit) {
                 I18n.LANGUAGES.forEach { (code, name) ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable { AppStore.setLocale(code) },
+                        modifier = Modifier.fillMaxWidth().clickable { AppStore.changeLocale(code) },
                     ) {
-                        RadioButton(selected = AppStore.locale == code, onClick = { AppStore.setLocale(code) })
+                        RadioButton(selected = AppStore.locale == code, onClick = { AppStore.changeLocale(code) })
                         Text(name)
                     }
                 }

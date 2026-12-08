@@ -72,7 +72,15 @@ import com.dongheon.dailyquote.ShareImage
 import com.dongheon.dailyquote.answers.Answer
 import com.dongheon.dailyquote.answers.AnswerPolicy
 import com.dongheon.dailyquote.answers.Answers
-import com.dongheon.dailyquote.answers.rememberRewardedAdLauncher
+import com.dongheon.dailyquote.answers.AdConfig
+import com.dongheon.dailyquote.answers.AdMobRewardedAdLauncher
+import com.dongheon.dailyquote.answers.MockRewardedAdLauncher
+import com.dongheon.dailyquote.answers.RewardedAdLauncher
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
@@ -86,7 +94,12 @@ fun AnswerBookScreen(
     toggleSaved: (Answer) -> Unit,
 ) {
     val context = LocalContext.current
-    val adLauncher = rememberRewardedAdLauncher()
+    val mockAd = remember { MockRewardedAdLauncher() }
+    val adLauncher: RewardedAdLauncher = remember {
+        if (AdConfig.USE_MOCK_AD) mockAd else AdMobRewardedAdLauncher(context.findActivity())
+    }
+    var showAdIntro by remember { mutableStateOf(false) }
+    var adLoading by remember { mutableStateOf(false) }
     // null이면 고민 집중 화면, 값이 있으면 해답 카드
     var answerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var usedToday by remember { mutableIntStateOf(AnswerPolicy.dailyAnswerCount(context)) }
@@ -102,19 +115,55 @@ fun AnswerBookScreen(
     fun requestAnswer() {
         usedToday = AnswerPolicy.dailyAnswerCount(context) // 자정이 지났으면 여기서 0으로 돌아옵니다
         if (AnswerPolicy.needsAd(context)) {
-            adLauncher.showRewardedAdForAnswer(
-                onRewarded = { reveal() },
-                onDismissed = {
-                    Toast.makeText(context, "광고를 끝까지 보셔야 오글 해답서가 열립니다!", Toast.LENGTH_SHORT).show()
-                    info = "아쉽지만 해답 책장이 닫혔어요. 다시 도전해 볼까요?"
-                },
-            )
+            showAdIntro = true
         } else {
             reveal()
         }
     }
 
-    adLauncher.Host()
+    fun watchAd() {
+        showAdIntro = false
+        adLoading = true
+        info = "광고를 불러오는 중…"
+        adLauncher.showRewardedAdForAnswer(
+            onRewarded = {
+                adLoading = false
+                reveal()
+            },
+            onDismissed = { failedToLoad ->
+                adLoading = false
+                if (failedToLoad) {
+                    Toast.makeText(context, "광고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", Toast.LENGTH_SHORT).show()
+                    info = "광고를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 꾹 눌러 주세요."
+                } else {
+                    Toast.makeText(context, "광고를 끝까지 보셔야 오글 해답서가 열립니다!", Toast.LENGTH_SHORT).show()
+                    info = "아쉽지만 해답 책장이 닫혔어요. 다시 도전해 볼까요?"
+                }
+            },
+        )
+    }
+
+    // 무료 횟수를 다 쓴 상태면 광고를 미리 불러 둡니다.
+    LaunchedEffect(usedToday) {
+        if (AnswerPolicy.needsAd(context)) adLauncher.preload()
+    }
+
+    mockAd.Host()
+
+    if (showAdIntro) {
+        AlertDialog(
+            onDismissRequest = { showAdIntro = false },
+            title = { Text("🎬 보상형 광고") },
+            text = {
+                Text(
+                    "오늘의 무료 해답(${AnswerPolicy.FREE_DAILY_ANSWERS}회)을 이미 사용했어요! " +
+                        "짧은 광고를 보고 다음 오글 해답을 받아보세요."
+                )
+            },
+            confirmButton = { Button(onClick = ::watchAd) { Text("광고 보고 해답 받기") } },
+            dismissButton = { TextButton(onClick = { showAdIntro = false }) { Text("다음에") } },
+        )
+    }
 
     Column(
         Modifier
@@ -137,7 +186,7 @@ fun AnswerBookScreen(
         ) { id ->
             val answer = id?.let { Answers.byId(it) }
             if (answer == null) {
-                AskPhase(info = info, onAnswerRequested = ::requestAnswer)
+                AskPhase(info = info, enabled = !adLoading, onAnswerRequested = ::requestAnswer)
             } else {
                 ResultPhase(
                     answer = answer,
@@ -179,13 +228,15 @@ private fun StatusBadge(usedToday: Int) {
 }
 
 @Composable
-private fun AskPhase(info: String?, onAnswerRequested: () -> Unit) {
+private fun AskPhase(info: String?, enabled: Boolean, onAnswerRequested: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var pressing by remember { mutableStateOf(false) }
     val charge = remember { Animatable(0f) }
     val onRelease by rememberUpdatedState { heldMillis: Long ->
-        if (heldMillis >= AnswerPolicy.MIN_PRESS_MILLIS) {
+        if (!enabled) {
+            // 광고를 불러오는 중에는 무시합니다.
+        } else if (heldMillis >= AnswerPolicy.MIN_PRESS_MILLIS) {
             onAnswerRequested()
         } else {
             Toast.makeText(context, "조금만 더 진심을 담아 꾹 눌러주세요!", Toast.LENGTH_SHORT).show()
@@ -424,4 +475,10 @@ private fun ResultPhase(
             }
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> error("Activity를 찾을 수 없어요")
 }

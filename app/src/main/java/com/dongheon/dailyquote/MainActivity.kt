@@ -11,6 +11,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import com.dongheon.dailyquote.alarm.WakeAlarms
+import com.dongheon.dailyquote.answers.AdConfig
+import com.google.android.gms.ads.MobileAds
 import com.dongheon.dailyquote.ui.DailyQuoteApp
 import com.dongheon.dailyquote.ui.DailyQuoteTheme
 
@@ -21,6 +24,11 @@ class MainActivity : ComponentActivity() {
         Quotes.scheduleDailySync(this)
         lifecycleScope.launch { Quotes.refresh(this@MainActivity) }
         Reminder.createChannel(this)
+        WakeAlarms.createChannel(this)
+        WakeAlarms.rescheduleAll(this)
+        if (!AdConfig.USE_MOCK_AD) {
+            Thread { MobileAds.initialize(this) {} }.start()
+        }
         Reminder.schedule(this)
 
         setContent {

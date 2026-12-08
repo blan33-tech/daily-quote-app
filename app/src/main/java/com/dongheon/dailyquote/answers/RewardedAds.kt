@@ -1,5 +1,6 @@
 package com.dongheon.dailyquote.answers
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,31 +34,104 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.dongheon.dailyquote.BuildConfig
+import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.rewarded.RewardedAd
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import kotlinx.coroutines.delay
+
+/** 광고 설정. 실제 ID는 gradle.properties의 ogeul.admob.* 값으로 바꿉니다. */
+object AdConfig {
+    /** true면 AdMob 대신 3초짜리 테스트 광고 화면을 씁니다. */
+    const val USE_MOCK_AD = false
+    val REWARDED_AD_UNIT_ID: String = BuildConfig.ADMOB_REWARDED_ID
+}
 
 /**
  * 보상형 광고 호출을 한곳에 모은 인터페이스.
- * 실제 광고(예: Google AdMob Rewarded Ad)를 붙일 때는 이 인터페이스를 구현한 클래스를 만들어
- * [rememberRewardedAdLauncher]에서 Mock 대신 돌려주면 됩니다.
+ * 화면은 이 인터페이스만 알고, 어떤 광고(AdMob, 테스트용 Mock)인지는 모릅니다.
  */
 interface RewardedAdLauncher {
+    /** 미리 광고를 불러 둡니다. (선택) */
+    fun preload() {}
+
     /**
      * 해답을 열기 전에 보상형 광고를 보여 줍니다.
      * @param onRewarded 광고를 끝까지 봤을 때 (해답 공개)
-     * @param onDismissed 광고를 중간에 닫았거나 불러오지 못했을 때 (해답 미공개)
+     * @param onDismissed 광고를 중간에 닫았거나(failedToLoad=false) 불러오지 못했을 때(true). 해답 미공개.
      */
-    fun showRewardedAdForAnswer(onRewarded: () -> Unit, onDismissed: () -> Unit)
+    fun showRewardedAdForAnswer(onRewarded: () -> Unit, onDismissed: (failedToLoad: Boolean) -> Unit)
+}
+
+/** Google AdMob 보상형 광고 */
+class AdMobRewardedAdLauncher(private val activity: Activity) : RewardedAdLauncher {
+    private var ad: RewardedAd? = null
+    private var loading = false
+    private var onLoaded: (() -> Unit)? = null
+    private var onLoadFailed: (() -> Unit)? = null
+
+    override fun preload() {
+        if (ad != null || loading) return
+        loading = true
+        RewardedAd.load(
+            activity,
+            AdConfig.REWARDED_AD_UNIT_ID,
+            AdRequest.Builder().build(),
+            object : RewardedAdLoadCallback() {
+                override fun onAdLoaded(loaded: RewardedAd) {
+                    ad = loaded
+                    loading = false
+                    onLoaded?.invoke()
+                    onLoaded = null; onLoadFailed = null
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    ad = null
+                    loading = false
+                    onLoadFailed?.invoke()
+                    onLoaded = null; onLoadFailed = null
+                }
+            },
+        )
+    }
+
+    override fun showRewardedAdForAnswer(onRewarded: () -> Unit, onDismissed: (Boolean) -> Unit) {
+        val current = ad
+        if (current == null) {
+            // 아직 광고가 없으면 불러온 뒤 바로 보여 줍니다.
+            onLoaded = { showRewardedAdForAnswer(onRewarded, onDismissed) }
+            onLoadFailed = { onDismissed(true) }
+            preload()
+            return
+        }
+        ad = null
+        var earned = false
+        current.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                if (earned) onRewarded() else onDismissed(false)
+                preload() // 다음 번을 위해 미리 불러 두기
+            }
+
+            override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                onDismissed(true)
+                preload()
+            }
+        }
+        current.show(activity) { earned = true }
+    }
 }
 
 /** 테스트용 가짜 광고. 3초 카운트다운이 끝나야 '시청 완료'를 누를 수 있습니다. */
 class MockRewardedAdLauncher : RewardedAdLauncher {
-    internal var request by mutableStateOf<Pair<() -> Unit, () -> Unit>?>(null)
+    private var request by mutableStateOf<Pair<() -> Unit, (Boolean) -> Unit>?>(null)
 
-    override fun showRewardedAdForAnswer(onRewarded: () -> Unit, onDismissed: () -> Unit) {
+    override fun showRewardedAdForAnswer(onRewarded: () -> Unit, onDismissed: (Boolean) -> Unit) {
         request = onRewarded to onDismissed
     }
 
@@ -66,24 +140,19 @@ class MockRewardedAdLauncher : RewardedAdLauncher {
         val req = request ?: return
         MockRewardedAdDialog(
             onCompleted = { request = null; req.first() },
-            onClosedEarly = { request = null; req.second() },
+            onClosedEarly = { request = null; req.second(false) },
         )
     }
 }
-
-@Composable
-fun rememberRewardedAdLauncher(): MockRewardedAdLauncher = remember { MockRewardedAdLauncher() }
 
 private const val MOCK_AD_SECONDS = 3
 
 @Composable
 private fun MockRewardedAdDialog(onCompleted: () -> Unit, onClosedEarly: () -> Unit) {
-    var started by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     val finished = progress >= 1f
 
-    LaunchedEffect(started) {
-        if (!started) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         val steps = MOCK_AD_SECONDS * 20
         for (i in 1..steps) {
             delay(50)
@@ -102,7 +171,7 @@ private fun MockRewardedAdDialog(onCompleted: () -> Unit, onClosedEarly: () -> U
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (started) "🎬 광고 시청 중" else "🎬 보상형 광고",
+                        "🎬 테스트 광고",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
@@ -111,46 +180,31 @@ private fun MockRewardedAdDialog(onCompleted: () -> Unit, onClosedEarly: () -> U
                         Icon(Icons.Filled.Close, contentDescription = "닫기")
                     }
                 }
-                if (!started) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .background(
+                            Brush.linearGradient(listOf(Color(0xFF3E2C23), Color(0xFF8C5A3C))),
+                            RoundedCornerShape(16.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
-                        "오늘의 무료 해답(${AnswerPolicy.FREE_DAILY_ANSWERS}회)을 이미 사용했어요! " +
-                            "짧은 광고를 보고 다음 오글 해답을 받아보세요.",
-                        textAlign = TextAlign.Start,
+                        if (finished) "광고 끝!"
+                        else "AD · ${(MOCK_AD_SECONDS - (progress * MOCK_AD_SECONDS).toInt()).coerceAtLeast(1)}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineMedium,
                     )
-                    Spacer(Modifier.height(20.dp))
-                    Button(onClick = { started = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("광고 보고 해답 받기")
-                    }
-                } else {
-                    // 가짜 광고 화면
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
-                            .background(
-                                Brush.linearGradient(listOf(Color(0xFF3E2C23), Color(0xFF8C5A3C))),
-                                RoundedCornerShape(16.dp),
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (finished) "광고 끝!" else "AD · ${(MOCK_AD_SECONDS - (progress * MOCK_AD_SECONDS).toInt()).coerceAtLeast(1)}",
-                            color = Color.White,
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "오글 해답서가 당신을 위한 문장을 고르는 중...",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                        Button(onClick = onCompleted, enabled = finished) {
-                            Text(if (finished) "시청 완료 · 해답 열기" else "시청 중…")
-                        }
+                }
+                Spacer(Modifier.height(12.dp))
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(12.dp))
+                Text("오글 해답서가 당신을 위한 문장을 고르는 중...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onCompleted, enabled = finished) {
+                        Text(if (finished) "시청 완료 · 해답 열기" else "시청 중…")
                     }
                 }
             }

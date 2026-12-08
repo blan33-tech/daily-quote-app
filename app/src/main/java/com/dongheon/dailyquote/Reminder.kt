@@ -93,5 +93,6 @@ class DailyReminderReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Reminder.schedule(context)
+        com.dongheon.dailyquote.alarm.WakeAlarms.rescheduleAll(context)
     }
 }

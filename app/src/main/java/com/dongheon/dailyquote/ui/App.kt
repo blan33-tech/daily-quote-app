@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FormatQuote
@@ -73,7 +74,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private enum class Tab(val label: String) { Today("오늘"), AnswerBook("해답서"), Favorites("보관함"), Settings("설정") }
+private enum class Tab(val label: String) { Today("오늘"), AnswerBook("해답서"), Alarm("알람"), Favorites("보관함"), Settings("설정") }
 
 @Composable
 fun DailyQuoteApp(
@@ -107,6 +108,7 @@ fun DailyQuoteApp(
                                 when (t) {
                                     Tab.Today -> Icons.Filled.FormatQuote
                                     Tab.AnswerBook -> Icons.Filled.AutoStories
+                                    Tab.Alarm -> Icons.Filled.Alarm
                                     Tab.Favorites -> Icons.Filled.Favorite
                                     Tab.Settings -> Icons.Filled.Settings
                                 },
@@ -123,6 +125,7 @@ fun DailyQuoteApp(
             when (tab) {
                 Tab.Today -> TodayScreen(favorites, toggleFavorite, onShare)
                 Tab.AnswerBook -> AnswerBookScreen(savedAnswers, toggleSaved)
+                Tab.Alarm -> AlarmScreen()
                 Tab.Favorites -> FavoritesScreen(favorites, toggleFavorite, onShare, savedAnswers, toggleSaved)
                 Tab.Settings -> SettingsScreen(prefs, onReminderChanged)
             }

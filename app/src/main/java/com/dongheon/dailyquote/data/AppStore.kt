@@ -30,23 +30,6 @@ data class SavedItem(val key: String, val kind: String, val text: String, val au
 data class CustomQuote(val id: Long, val text: String, val author: String)
 
 /**
- * 고백소 글. sampleIndex가 있으면 내장 샘플이고, 글·닉네임은 언어에 맞춰 사전에서 가져옵니다.
- * reactions: [😳 오글거리지만 좋네요, 💘 오늘 딱 필요했어요, 💪 힘이 나요]
- */
-data class Confession(
-    val id: String,
-    val sampleIndex: Int?,
-    val nickname: String,
-    val text: String,
-    val createdAt: Long,
-    val reactions: List<Int>,
-    val myReactions: Set<Int>,
-    val hidden: Boolean = false,
-    val reported: Boolean = false,
-    val mine: Boolean = false,
-)
-
-/**
  * 앱 전체 상태. 화면은 여기 값을 읽고(Compose 상태라 바뀌면 자동 갱신), 바꿀 때는 함수를 부릅니다.
  * 모든 값은 기기(SharedPreferences)에 저장되어 앱을 껐다 켜도 유지됩니다.
  */
@@ -62,8 +45,6 @@ object AppStore {
     var saved: List<SavedItem> by mutableStateOf(emptyList())
         private set
     var customQuotes: List<CustomQuote> by mutableStateOf(emptyList())
-        private set
-    var confessions: List<Confession> by mutableStateOf(emptyList())
         private set
     var widgetTheme: Int by mutableStateOf(0)
         private set
@@ -81,7 +62,8 @@ object AppStore {
         moodLogs = readMoods()
         saved = readSaved()
         customQuotes = readCustom()
-        confessions = readConfessions()
+        // 고백소 기능 삭제(서버 없음): 예전 버전이 남긴 로컬 글 정리
+        if (sp.contains("confessions")) sp.edit().remove("confessions").apply()
         widgetTheme = sp.getInt("widgetTheme", 0)
         widgetSerif = sp.getBoolean("widgetSerif", true)
         initialized = true
@@ -193,78 +175,6 @@ object AppStore {
         sp.edit().putString("custom", a.toString()).apply()
     }
 
-    // ---------- 고백소 ----------
-    fun addConfession(nickname: String, text: String) {
-        val c = Confession(
-            id = "u" + System.currentTimeMillis(), sampleIndex = null, nickname = nickname, text = text.trim(),
-            createdAt = System.currentTimeMillis(), reactions = listOf(0, 0, 0), myReactions = emptySet(), mine = true,
-        )
-        confessions = listOf(c) + confessions
-        writeConfessions()
-    }
-
-    fun toggleReaction(id: String, index: Int) {
-        confessions = confessions.map { c ->
-            if (c.id != id) c else {
-                val on = index in c.myReactions
-                c.copy(
-                    reactions = c.reactions.mapIndexed { i, n -> if (i == index) (n + if (on) -1 else 1).coerceAtLeast(0) else n },
-                    myReactions = if (on) c.myReactions - index else c.myReactions + index,
-                )
-            }
-        }
-        writeConfessions()
-    }
-
-    fun hideConfession(id: String, report: Boolean) {
-        confessions = confessions.map { if (it.id == id) it.copy(hidden = true, reported = it.reported || report) else it }
-        writeConfessions()
-    }
-
-    fun deleteConfession(id: String) {
-        confessions = confessions.filterNot { it.id == id }
-        writeConfessions()
-    }
-
-    fun unhideAll() {
-        confessions = confessions.map { it.copy(hidden = false) }
-        writeConfessions()
-    }
-
-    private fun readConfessions(): List<Confession> {
-        val a = JSONArray(sp.getString("confessions", "[]")!!)
-        return (0 until a.length()).map {
-            val o = a.getJSONObject(it)
-            val r = o.getJSONArray("reactions")
-            val m = o.getJSONArray("my")
-            Confession(
-                id = o.getString("id"),
-                sampleIndex = if (o.has("sample")) o.getInt("sample") else null,
-                nickname = o.optString("nickname"),
-                text = o.optString("text"),
-                createdAt = o.getLong("createdAt"),
-                reactions = (0 until r.length()).map { i -> r.getInt(i) },
-                myReactions = (0 until m.length()).map { i -> m.getInt(i) }.toSet(),
-                hidden = o.optBoolean("hidden"),
-                reported = o.optBoolean("reported"),
-                mine = o.optBoolean("mine"),
-            )
-        }
-    }
-
-    private fun writeConfessions() {
-        val a = JSONArray()
-        confessions.forEach { c ->
-            val o = JSONObject()
-                .put("id", c.id).put("nickname", c.nickname).put("text", c.text).put("createdAt", c.createdAt)
-                .put("reactions", JSONArray(c.reactions)).put("my", JSONArray(c.myReactions.toList()))
-                .put("hidden", c.hidden).put("reported", c.reported).put("mine", c.mine)
-            c.sampleIndex?.let { o.put("sample", it) }
-            a.put(o)
-        }
-        sp.edit().putString("confessions", a.toString()).apply()
-    }
-
     // ---------- 위젯 테마 ----------
     fun setWidget(theme: Int, serif: Boolean) {
         widgetTheme = theme
@@ -290,20 +200,6 @@ object AppStore {
         moodLogs = logs; writeMoods()
         visitDates = visits; sp.edit().putStringSet("visitDates", visitDates).apply()
 
-        // 고백소 샘플 8개
-        val now = System.currentTimeMillis()
-        val reactionSeeds = listOf(
-            listOf(12, 30, 8), listOf(5, 18, 22), listOf(27, 9, 4), listOf(3, 41, 17),
-            listOf(19, 6, 25), listOf(8, 14, 33), listOf(22, 11, 9), listOf(6, 28, 15),
-        )
-        confessions = (0 until 8).map { i ->
-            Confession(
-                id = "s$i", sampleIndex = i, nickname = "", text = "",
-                createdAt = now - (i + 1) * 47L * 60_000, reactions = reactionSeeds[i], myReactions = emptySet(),
-            )
-        } + confessions
-        writeConfessions()
-
         // 예전 버전의 즐겨찾기를 마음 서랍으로 옮기기
         val oldFavs = context.getSharedPreferences("daily_quote", Context.MODE_PRIVATE)
             .getStringSet("favorites", emptySet())!!.mapNotNull { it.toIntOrNull() }
@@ -326,7 +222,7 @@ object AppStore {
         sp.edit().putBoolean("seeded", true).apply()
     }
 
-    /** 샘플 감정 기록/출석을 지웁니다. (고백소 샘플 글은 남겨 둡니다) */
+    /** 샘플 감정 기록/출석을 지웁니다. */
     fun clearSamples() {
         val sampleDates = moodLogs.filterValues { it.sample }.keys
         moodLogs = moodLogs.filterValues { !it.sample }

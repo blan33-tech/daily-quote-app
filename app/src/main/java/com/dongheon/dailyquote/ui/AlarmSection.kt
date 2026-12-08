@@ -5,7 +5,14 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -71,9 +78,8 @@ fun AlarmSection() {
                 SectionTitle(t("al_header"))
                 Text(nextAlarmSummary(alarms), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Button(onClick = { editing = -1 }) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text(t("al_add"))
+            FilledTonalIconButton(onClick = { editing = -1 }) {
+                Icon(Icons.Filled.Add, contentDescription = t("al_add"))
             }
         }
         if (needsFullScreenPermission) {
@@ -186,8 +192,10 @@ private fun AlarmCard(
                     }
                     Text(
                         clockText(alarm.hour, alarm.minute),
-                        fontSize = 34.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.Light,
+                        maxLines = 1,
+                        softWrap = false,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = dim),
                     )
                     Text(
@@ -201,16 +209,32 @@ private fun AlarmCard(
                 Switch(checked = alarm.enabled, onCheckedChange = onToggle)
             }
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
+            // 요일 7칸: 같은 너비의 동그라미, 글자는 넘치면 줄여서 한 줄로
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 (1..7).forEach { d ->
                     val on = d in alarm.days
-                    FilterChip(
-                        selected = on,
-                        onClick = { onDaysChange(if (on) alarm.days - d else alarm.days + d) },
-                        label = { Text(t("day_$d"), style = MaterialTheme.typography.labelSmall) },
-                        shape = CircleShape,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 36.dp)
+                            .clip(CircleShape)
+                            .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                            .border(
+                                1.dp,
+                                if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                CircleShape,
+                            )
+                            .clickable { onDaysChange(if (on) alarm.days - d else alarm.days + d) }
+                            .padding(horizontal = 2.dp, vertical = 6.dp),
+                    ) {
+                        FitText(
+                            t("day_$d"),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    }
                 }
             }
         }

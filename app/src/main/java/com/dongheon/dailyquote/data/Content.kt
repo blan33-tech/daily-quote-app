@@ -3,7 +3,7 @@ package com.dongheon.dailyquote.data
 import com.dongheon.dailyquote.Quote
 import com.dongheon.dailyquote.Quotes
 
-/** 언어별 내장 콘텐츠: 오늘의 글, 해답서 문구, 고백소 샘플, 닉네임, 알람 프리셋 등. */
+/** 언어별 내장 콘텐츠: 오늘의 글, 해답서 문구, 알람 프리셋 등. */
 object Content {
 
     // ---------------- 오늘의 글 ----------------
@@ -176,69 +176,6 @@ object Content {
         "今日、感謝している人に一行メッセージを。答えが見えるはず。",
     )
 
-    // ---------------- 고백소 ----------------
-    private val confessionsKo = listOf(
-        "엄마, 매일 아침 챙겨 준 도시락 덕분에 버텼어. 말은 못 했지만 진짜 고마워." to "새벽감성 고양이",
-        "오늘 회의에서 떨렸지만 끝까지 말했다. 나 자신 칭찬해." to "용기낸 직장인",
-        "친구야, 연락 자주 못 해도 늘 네 편이야. 시험 꼭 붙자!" to "퇴근길 아메리카노",
-        "1년 전의 나에게. 그때 포기하지 않아 줘서 고마워. 지금 꽤 괜찮아." to "햇살 모으는 다람쥐",
-        "아빠 말투가 무뚝뚝해도 다 알아요. 이번 주말엔 제가 먼저 전화할게요." to "주말기다리는 펭귄",
-        "취준 8개월 차. 오늘도 떨어졌지만 내일 또 쓴다. 우리 다 잘될 거야." to "밤산책하는 여우",
-        "동생아, 언니가 잔소리 많이 해서 미안. 사실 너 엄청 자랑스러워." to "라디오 듣는 곰",
-        "오늘 처음 달리기 3km 성공! 별거 아니지만 나한텐 큰일이야." to "새벽 러너 토끼",
-    )
-    private val confessionsEn = listOf(
-        "Mom, your lunchboxes got me through every morning. I never said it, but thank you." to "Midnight Cat",
-        "I was shaking in today's meeting, but I spoke up till the end. Proud of me." to "Brave Office Worker",
-        "Friend, even when I don't text, I'm always on your side. Let's pass that exam!" to "Commute Americano",
-        "To me a year ago: thanks for not giving up. Things are pretty okay now." to "Sunshine Squirrel",
-        "Dad, I know you care even when you sound gruff. I'll call you first this weekend." to "Weekend Penguin",
-        "Eight months of job hunting. Rejected again today, applying again tomorrow. We'll all make it." to "Night-walk Fox",
-        "Sis, sorry for nagging so much. Honestly, I'm so proud of you." to "Radio Bear",
-        "Ran 3km for the first time today! Small thing, big deal for me." to "Dawn Runner Bunny",
-    )
-    private val confessionsJa = listOf(
-        "お母さん、毎朝のお弁当のおかげで頑張れた。言えなかったけど本当にありがとう。" to "夜更かし猫",
-        "今日の会議、震えたけど最後まで話せた。自分をほめたい。" to "勇気を出した会社員",
-        "友よ、なかなか連絡できなくてもいつも味方だよ。試験、絶対受かろう！" to "帰り道のアメリカーノ",
-        "一年前の私へ。あのとき諦めないでくれてありがとう。今けっこう大丈夫。" to "陽だまりリス",
-        "お父さん、ぶっきらぼうでも分かってるよ。今週末は私から電話するね。" to "週末待ちペンギン",
-        "就活8か月目。今日も落ちたけど明日また出す。みんなきっとうまくいく。" to "夜散歩のキツネ",
-        "妹へ、口うるさくてごめん。本当はすごく誇りに思ってる。" to "ラジオを聴くクマ",
-        "今日初めて3km走れた！小さなことだけど、私には大事件。" to "早朝ランナーうさぎ",
-    )
-
-    fun sampleConfession(locale: String, index: Int): Pair<String, String> =
-        when (locale) { "en" -> confessionsEn; "ja" -> confessionsJa; else -> confessionsKo }[index]
-
-    private val nickA = mapOf(
-        "ko" to listOf("새벽감성", "퇴근길", "용기낸", "햇살 모으는", "밤산책하는", "라디오 듣는", "주말기다리는", "커피 한 잔", "포근한", "반짝이는"),
-        "en" to listOf("Midnight", "Commute", "Brave", "Sunny", "Night-walk", "Radio", "Weekend", "Coffee", "Cozy", "Sparkly"),
-        "ja" to listOf("夜更かし", "帰り道の", "勇気を出した", "陽だまり", "夜散歩の", "ラジオ好きの", "週末待ちの", "コーヒー好きの", "ぽかぽか", "きらきら"),
-    )
-    private val nickB = mapOf(
-        "ko" to listOf("고양이", "아메리카노", "직장인", "다람쥐", "여우", "곰", "펭귄", "토끼", "고래", "해바라기"),
-        "en" to listOf("Cat", "Americano", "Worker", "Squirrel", "Fox", "Bear", "Penguin", "Bunny", "Whale", "Sunflower"),
-        "ja" to listOf("猫", "アメリカーノ", "会社員", "リス", "キツネ", "クマ", "ペンギン", "うさぎ", "クジラ", "ひまわり"),
-    )
-
-    fun randomNickname(locale: String): String {
-        val a = (nickA[locale] ?: nickA["ko"]!!).random()
-        val b = (nickB[locale] ?: nickB["ko"]!!).random()
-        return "$a $b"
-    }
-
-    /** 기본 금칙어 (부분 일치). 실제 서비스에서는 서버 쪽 필터가 함께 필요합니다. */
-    private val bannedWords = listOf(
-        "시발", "씨발", "ㅅㅂ", "병신", "ㅂㅅ", "개새", "좆", "존나", "미친놈", "미친년", "닥쳐", "죽어",
-        "fuck", "shit", "bitch", "asshole", "bastard", "kill yourself",
-        "死ね", "クソ", "バカ野郎", "殺す",
-    )
-
-    fun hasBannedWord(text: String): Boolean {
-        val t = text.lowercase().replace(" ", "")
-        return bannedWords.any { t.contains(it.replace(" ", "")) }
-    }
 
     // ---------------- 알람 라벨 프리셋 ----------------
     fun alarmPresets(locale: String): List<String> = when (locale) {

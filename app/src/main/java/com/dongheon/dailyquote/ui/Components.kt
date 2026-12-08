@@ -40,6 +40,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.Dialog
 import com.dongheon.dailyquote.ShareImage
 import com.dongheon.dailyquote.data.AppStore
@@ -55,30 +65,69 @@ tailrec fun Context.findActivity(): Activity = when (this) {
 
 fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
-/** 편지지 느낌의 흰 카드: 둥근 모서리 + 부드러운 그림자 + 옅은 테두리 */
+/** 편지지 느낌의 아이보리 카드: 둥근 모서리 + 아주 옅은 그림자 + 옅은 테두리 */
 @Composable
 fun OgeulCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         content = content,
     )
 }
 
-/** 코랄 그라데이션 알약 배지 */
+/** 세이지 → 안개빛 블루의 은은한 알약 배지 (글자가 길면 줄바꿈) */
 @Composable
-fun SunsetBadge(text: String, modifier: Modifier = Modifier) {
+fun CalmBadge(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .background(SunsetBrush)
+            .background(CalmBrush)
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
-        Text(text, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text(
+            text,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
+}
+
+/**
+ * 한 줄에 다 들어가지 않으면 글자 크기를 조금씩 줄여 맞추는 텍스트.
+ * 버튼 라벨·이모지 이름처럼 좁은 칸에 들어가는 짧은 글에만 씁니다.
+ */
+@Composable
+fun FitText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    textAlign: TextAlign? = null,
+    minScale: Float = 0.6f,
+) {
+    val base = if (style.fontSize.isSpecified) style.fontSize else 14.sp
+    var scale by remember(text, base) { mutableFloatStateOf(1f) }
+    var ready by remember(text, base) { mutableStateOf(false) }
+    Text(
+        text,
+        modifier = modifier.drawWithContent { if (ready) drawContent() },
+        style = style.copy(fontSize = base * scale, lineHeight = TextUnit.Unspecified),
+        color = color,
+        fontWeight = fontWeight,
+        textAlign = textAlign,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { r ->
+            if (r.hasVisualOverflow && scale > minScale) scale = (scale - 0.08f).coerceAtLeast(minScale)
+            else ready = true
+        },
+    )
 }
 
 @Composable
@@ -100,24 +149,27 @@ fun MoodCheck(quoteText: String, onSaved: () -> Unit = {}) {
     Column {
         Text(t("mood_question"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
             Mood.entries.forEach { m ->
                 val selected = mood == m
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
+                        .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                         .border(
                             1.dp,
-                            if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
                             RoundedCornerShape(16.dp),
                         )
                         .clickable { mood = m }
-                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                        .padding(horizontal = 2.dp, vertical = 8.dp),
                 ) {
-                    Text(m.emoji, fontSize = 28.sp)
-                    Text(moodLabel(m), style = MaterialTheme.typography.labelSmall)
+                    // 이모지는 그림이므로 시스템 글자 크기와 상관없이 같은 크기로 둡니다.
+                    Text(m.emoji, fontSize = with(LocalDensity.current) { 28.dp.toSp() })
+                    Spacer(Modifier.height(2.dp))
+                    FitText(moodLabel(m), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -154,7 +206,7 @@ fun ShareCardDialog(title: String, body: String, footer: String, onDismiss: () -
     Dialog(onDismissRequest = onDismiss) {
         OgeulCard {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(t("share_preview_title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(t("share_preview_title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 Image(
                     bitmap = bmp.asImageBitmap(),
@@ -169,11 +221,11 @@ fun ShareCardDialog(title: String, body: String, footer: String, onDismiss: () -
                             else { toast(context, t("gallery_failed")); ShareImage.share(context, bmp, "\"$body\"\n— $footer") }
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text(t("save_image")) }
+                    ) { FitText(t("save_image")) }
                     Button(
                         onClick = { ShareImage.share(context, bmp, "\"$body\"\n— $footer") },
                         modifier = Modifier.weight(1f),
-                    ) { Text(t("share_now")) }
+                    ) { FitText(t("share_now")) }
                 }
                 TextButton(onClick = onDismiss) { Text(t("close")) }
             }

@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -85,9 +86,11 @@ import android.content.ContextWrapper
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
-private val CoverDark = Color(0xFFE0603F)
-private val CoverLight = Color(0xFFFEB47B)
-private val Gold = Color(0xFFFFF6E3)
+// 해답서 표지 (Gemini 제안): 깊은 세이지 그린 + 크림 아이보리 장식, 은은한 달빛
+private val CoverDark = Color(0xFF526E59)
+private val CoverLight = Color(0xFF7E9A86)
+private val Gold = Color(0xFFEFECE4)
+private val Glow = Color(0xFFE9DDC3)
 
 @Composable
 fun AnswerBookScreen() {
@@ -179,7 +182,7 @@ fun AnswerBookScreen() {
     ) {
         StatusBadge(usedToday)
         Spacer(Modifier.height(12.dp))
-        Text(t("ab_title"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(t("ab_title"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
 
         AnimatedContent(
@@ -221,7 +224,7 @@ private fun StatusBadge(usedToday: Int) {
         AnswerPolicy.ALWAYS_REQUIRE_AD -> t("ab_badge_ad_always")
         else -> t("ab_badge_ad", AnswerPolicy.FREE_DAILY_ANSWERS + 1)
     }
-    SunsetBadge(text)
+    CalmBadge(text)
 }
 
 @Composable
@@ -296,7 +299,7 @@ private fun AskPhase(info: String?, enabled: Boolean, onAnswerRequested: () -> U
                     .scale(0.8f + 0.25f * glow + 0.1f * charge.value)
                     .alpha(glow)
                     .background(
-                        Brush.radialGradient(listOf(Gold.copy(alpha = 0.85f), Color.Transparent)),
+                        Brush.radialGradient(listOf(Glow.copy(alpha = 0.9f), Color.Transparent)),
                         RoundedCornerShape(50),
                     )
             )
@@ -345,8 +348,8 @@ private fun Book(pressing: Boolean, flip: Float) {
             Modifier
                 .offset(x = 8.dp, y = 6.dp)
                 .size(width = 184.dp, height = 244.dp)
-                .background(Color(0xFFFFFBF0), RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
-                .border(1.dp, Color(0xFFE5D6BF), RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
+                .background(Color(0xFFFBF9F5), RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
+                .border(1.dp, Color(0xFFD7D2C7), RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
         )
         // 표지
         Box(
@@ -354,7 +357,7 @@ private fun Book(pressing: Boolean, flip: Float) {
                 .size(width = 184.dp, height = 244.dp)
                 .background(
                     Brush.linearGradient(listOf(CoverLight, CoverDark)),
-                    RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp, topStart = 4.dp, bottomStart = 4.dp),
+                    RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp, topStart = 6.dp, bottomStart = 6.dp),
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -362,7 +365,7 @@ private fun Book(pressing: Boolean, flip: Float) {
                 Modifier
                     .padding(14.dp)
                     .fillMaxSize()
-                    .border(1.5.dp, Gold.copy(alpha = 0.8f), RoundedCornerShape(8.dp)),
+                    .border(1.5.dp, Gold.copy(alpha = 0.7f), RoundedCornerShape(14.dp)),
             )
             // 책등
             Box(
@@ -370,16 +373,18 @@ private fun Book(pressing: Boolean, flip: Float) {
                     .align(Alignment.CenterStart)
                     .width(12.dp)
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.18f))
+                    .background(Color.Black.copy(alpha = 0.12f))
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🔮", fontSize = 34.sp)
+                // 표지는 그림이라 시스템 글자 크기와 상관없이 같은 크기로 그립니다.
+                val d = LocalDensity.current
+                Text("🌙", fontSize = with(d) { 34.dp.toSp() })
                 Spacer(Modifier.height(8.dp))
                 Text(
                     t("ab_book_title"),
                     color = Gold,
-                    fontSize = 26.sp,
-                    lineHeight = 32.sp,
+                    fontSize = with(d) { 26.dp.toSp() },
+                    lineHeight = with(d) { 32.dp.toSp() },
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -400,10 +405,10 @@ private fun Book(pressing: Boolean, flip: Float) {
                             alpha = if (p < 0.5f) 0.9f * (1f - p) else 0f
                         }
                         .background(
-                            Color(0xFFFFF6E6),
+                            Color(0xFFF5F2EC),
                             RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp),
                         )
-                        .border(1.dp, Color(0xFFE5D6BF), RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
+                        .border(1.dp, Color(0xFFD7D2C7), RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
                 )
             }
         }
@@ -432,8 +437,8 @@ private fun ResultPhase(
                     cameraDistance = 14f * density
                 },
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         ) {
             Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -451,8 +456,8 @@ private fun ResultPhase(
                 Spacer(Modifier.height(20.dp))
                 Text(
                     Answers.textOf(answer, AppStore.locale),
-                    fontSize = 23.sp,
-                    lineHeight = 35.sp,
+                    fontSize = 20.sp,
+                    lineHeight = 34.sp,
                     fontFamily = FontFamily.Serif,
                     textAlign = TextAlign.Center,
                 )

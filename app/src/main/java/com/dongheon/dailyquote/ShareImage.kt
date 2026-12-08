@@ -26,25 +26,25 @@ object ShareImage {
     fun render(title: String, body: String, footer: String): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        c.drawColor(Color.parseColor("#FDFBF7"))
-        // 위쪽 코랄→옐로우 띠
+        c.drawColor(Color.parseColor("#F5F2EC"))
+        // 위쪽 세이지→안개빛 블루 띠
         val band = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = android.graphics.LinearGradient(
                 0f, 0f, W.toFloat(), 0f,
-                Color.parseColor("#FF7E5F"), Color.parseColor("#FEB47B"), android.graphics.Shader.TileMode.CLAMP,
+                Color.parseColor("#DCE8DF"), Color.parseColor("#DCE8F0"), android.graphics.Shader.TileMode.CLAMP,
             )
         }
         c.drawRect(0f, 0f, W.toFloat(), 24f, band)
 
         val card = RectF(80f, 200f, W - 80f, H - 200f)
         val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#FFFFFF")
-            setShadowLayer(24f, 0f, 8f, Color.parseColor("#33000000"))
+            color = Color.parseColor("#FBF9F5")
+            setShadowLayer(24f, 0f, 8f, Color.parseColor("#1A000000"))
         }
         c.drawRoundRect(card, 64f, 64f, cardPaint)
 
-        val ink = Color.parseColor("#4A3F35")
-        val accent = Color.parseColor("#FF7E5F")
+        val ink = Color.parseColor("#232623")
+        val accent = Color.parseColor("#5E7D66")
 
         val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = accent; textSize = 44f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER
@@ -71,12 +71,12 @@ object ShareImage {
         c.restore()
 
         val footPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#8C7B6B"); textSize = 40f; textAlign = Paint.Align.CENTER
+            color = Color.parseColor("#575C57"); textSize = 40f; textAlign = Paint.Align.CENTER
         }
         c.drawText(footer, W / 2f, card.bottom - 90f, footPaint)
 
         val brand = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#8C7B6B"); textSize = 36f; textAlign = Paint.Align.CENTER
+            color = Color.parseColor("#575C57"); textSize = 36f; textAlign = Paint.Align.CENTER
         }
         c.drawText(com.dongheon.dailyquote.i18n.t("brand_line"), W / 2f, H - 100f, brand)
         return bmp

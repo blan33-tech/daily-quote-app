@@ -167,7 +167,7 @@ private fun MockRewardedAdDialog(onCompleted: () -> Unit, onClosedEarly: () -> U
     ) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -186,7 +186,7 @@ private fun MockRewardedAdDialog(onCompleted: () -> Unit, onClosedEarly: () -> U
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f)
                         .background(
-                            Brush.linearGradient(listOf(Color(0xFF3E2C23), Color(0xFF8C5A3C))),
+                            Brush.linearGradient(listOf(Color(0xFF3F5A47), Color(0xFF5E7D8F))),
                             RoundedCornerShape(16.dp),
                         ),
                     contentAlignment = Alignment.Center,

@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.dongheon.dailyquote"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.dongheon.dailyquote"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 6
         versionName = "2.1"
 
@@ -21,11 +21,25 @@ android {
         buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobRewardedId\"")
     }
 
+    // 구글 플레이 업로드 키. CI에서는 GitHub Secrets로 받은 값이 환경 변수로 들어옵니다.
+    // 키가 없으면(예: 외부 PR, 로컬 빌드) 예전처럼 디버그 키로 서명합니다.
+    val uploadKeystore = System.getenv("OGEUL_UPLOAD_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = uploadKeystore
+                storePassword = System.getenv("OGEUL_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("OGEUL_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("OGEUL_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // 개인 설치용: 디버그 키로 서명해 바로 설치 가능한 APK를 만듭니다.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (uploadKeystore != null) signingConfigs.getByName("upload")
+            else signingConfigs.getByName("debug")
         }
     }
     compileOptions {

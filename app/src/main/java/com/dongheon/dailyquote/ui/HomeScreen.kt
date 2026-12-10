@@ -8,6 +8,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +36,10 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,20 +91,31 @@ fun HomeScreen() {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 20.dp),
     ) {
-        // 헤더: 날짜 + 스트릭 + 알람 미리보기
+        // 헤더: 날짜 + 알람 미리보기(아이콘), 그 아래 연속 방문 배지
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(dateText, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(6.dp))
-                SunsetBadge(t("streak", AppStore.streak()))
+            Text(
+                dateText,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            FilledTonalIconButton(
+                onClick = {
+                    context.startActivity(
+                        Intent(context, AlarmRingActivity::class.java)
+                            .putExtra(WakeAlarms.EXTRA_PREVIEW, true)
+                    )
+                },
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            ) {
+                Icon(Icons.Outlined.Alarm, contentDescription = t("alarm_preview"))
             }
-            TextButton(onClick = {
-                context.startActivity(
-                    Intent(context, AlarmRingActivity::class.java)
-                        .putExtra(WakeAlarms.EXTRA_PREVIEW, true)
-                )
-            }) { Text(t("alarm_preview")) }
         }
+        Spacer(Modifier.height(6.dp))
+        CalmBadge(t("streak", AppStore.streak()))
         Spacer(Modifier.height(10.dp))
         Text(t("home_dj"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(16.dp))
@@ -111,10 +127,11 @@ fun HomeScreen() {
                     if (card.mine) "✍️ " + t("my_quote_label") else "☀ " + t("today_label"),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                 )
                 Icon(
                     Icons.Filled.FormatQuote, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(36.dp),
+                    tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(36.dp),
                 )
                 AnimatedContent(
                     targetState = card,
@@ -123,11 +140,16 @@ fun HomeScreen() {
                 ) { c ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            c.text, fontSize = 22.sp, lineHeight = 34.sp,
+                            c.text, fontSize = 21.sp, lineHeight = 36.sp,
                             fontFamily = FontFamily.Serif, textAlign = TextAlign.Center,
                         )
                         Spacer(Modifier.height(14.dp))
-                        Text("— ${c.author}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "— ${c.author}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
                 if (cards.size > 1) {
@@ -153,29 +175,24 @@ fun HomeScreen() {
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.height(12.dp))
+                // 저장·복사·공유: 같은 너비의 세 칸, 아이콘 위 짧은 라벨 (큰 글자에서도 세로로 깨지지 않음)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     val saved = AppStore.isSaved(card.key)
-                    FilledTonalButton(onClick = {
+                    CardAction(
+                        icon = if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                        label = if (saved) t("act_saved") else t("act_save"),
+                        modifier = Modifier.weight(1f),
+                    ) {
                         AppStore.toggleSaved(card.key, card.kind, card.text, card.author)
                         toast(context, if (saved) t("unsaved_toast") else t("saved_toast"))
-                    }) {
-                        Icon(if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, null, Modifier.size(18.dp))
-                        Spacer(Modifier.size(4.dp))
-                        Text(if (saved) t("act_saved") else t("act_save"))
                     }
-                    FilledTonalButton(onClick = {
+                    CardAction(Icons.Filled.ContentCopy, t("act_copy"), Modifier.weight(1f)) {
                         val cm = context.getSystemService(ClipboardManager::class.java)
                         cm.setPrimaryClip(ClipData.newPlainText("ogeul", "\"${card.text}\"\n— ${card.author}"))
                         toast(context, t("copied"))
-                    }) {
-                        Icon(Icons.Filled.ContentCopy, null, Modifier.size(18.dp))
                     }
-                    FilledTonalButton(onClick = { sharing = true }) {
-                        Icon(Icons.Filled.IosShare, null, Modifier.size(18.dp))
-                        Spacer(Modifier.size(4.dp))
-                        Text(t("act_share"))
-                    }
+                    CardAction(Icons.Filled.IosShare, t("act_share"), Modifier.weight(1f)) { sharing = true }
                 }
             }
         }
@@ -184,7 +201,7 @@ fun HomeScreen() {
         // 10초 기분 체크
         OgeulCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp)) {
-                Text("⏱ " + t("mood_title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("⏱ " + t("mood_title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MoodCheck(quoteText = todayQuote.text)
             }
@@ -205,6 +222,29 @@ fun HomeScreen() {
             body = card.text,
             footer = card.author,
             onDismiss = { sharing = false },
+        )
+    }
+}
+
+/** 카드 아래 작은 동작 버튼: 아이콘 + 한 줄 라벨(넘치면 글자를 줄여 맞춤) */
+@Composable
+private fun CardAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.height(4.dp))
+        FitText(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            textAlign = TextAlign.Center,
         )
     }
 }

@@ -34,7 +34,6 @@ object I18n {
         // 탭
         "tab_today" to arrayOf("오늘", "Today", "今日"),
         "tab_answers" to arrayOf("해답서", "Answers", "答えの本"),
-        "tab_confess" to arrayOf("고백소", "Confess", "告白所"),
         "tab_library" to arrayOf("내 서재", "Library", "本棚"),
 
         // 홈
@@ -43,7 +42,7 @@ object I18n {
             "Thanks for tuning in to Ogeul Radio today 📻",
             "今日もオグルラジオにチューニングありがとう 📻",
         ),
-        "streak" to arrayOf("🔥 %d일째 오글거리는 중", "🔥 Day %d of cozy vibes", "🔥 %d日連続でほっこり中"),
+        "streak" to arrayOf("🌿 %d일째 오글과 함께하는 중", "🌿 Day %d with Ogeul", "🌿 オグルと%d日目"),
         "alarm_preview" to arrayOf("🔔 알람 미리보기", "🔔 Alarm preview", "🔔 アラームのプレビュー"),
         "today_label" to arrayOf("오늘의 오글", "Today's Ogeul", "今日のオグル"),
         "my_quote_label" to arrayOf("나만의 오글", "My Ogeul", "わたしのオグル"),
@@ -118,43 +117,6 @@ object I18n {
         "mock_ad_end" to arrayOf("광고 끝!", "Ad finished!", "広告終了！"),
         "mock_ad_done" to arrayOf("시청 완료 · 해답 열기", "Done · Open answer", "視聴完了・答えを開く"),
         "mock_ad_watching" to arrayOf("시청 중…", "Watching…", "視聴中…"),
-
-        // 고백소
-        "cf_title" to arrayOf("💌 오글 고백소", "💌 Ogeul Confession Booth", "💌 オグル告白所"),
-        "cf_sub" to arrayOf(
-            "가족·친구·나에게 낯간지러워 못 했던 말, 여기선 익명으로 살짝 꺼내 봐요.",
-            "Words too cheesy to say to family, friends, or yourself? Say them here, anonymously.",
-            "家族や友だち、自分に照れくさくて言えなかった言葉。ここでは匿名でそっと。",
-        ),
-        "cf_hint" to arrayOf("응원이나 다짐을 적어 주세요 (150자)", "Write some cheer or a promise (150 chars)", "応援や決意をどうぞ（150字）"),
-        "cf_as" to arrayOf("닉네임: %s", "As: %s", "ニックネーム：%s"),
-        "cf_reroll" to arrayOf("🎲 바꾸기", "🎲 Shuffle", "🎲 変える"),
-        "cf_post" to arrayOf("병에 담아 띄우기", "Send in a bottle", "ボトルに入れて流す"),
-        "cf_posted" to arrayOf(
-            "당신의 진심이 병 속 편지처럼 등록되었어요. 공감을 많이 받으면 내일 누군가의 아침 알람으로 배달됩니다!",
-            "Your words are afloat like a message in a bottle. If they get lots of love, they'll be delivered as someone's morning alarm tomorrow!",
-            "あなたの真心がボトルメールのように届けられました。共感が集まれば、明日だれかの朝のアラームで届きます！",
-        ),
-        "cf_banned" to arrayOf("앗, 상처 주는 단어가 있어요. 따뜻한 말로 다시 써 볼까요?", "Oops, there's a hurtful word. Try warmer words?", "あっ、傷つける言葉があります。やさしい言葉で書き直そう？"),
-        "cf_empty" to arrayOf("한 글자라도 적어 주세요 :)", "Write at least a little something :)", "ひとことでも書いてね :)"),
-        "react_0" to arrayOf("😳 오글거리지만 좋네요", "😳 Cheesy but nice", "😳 照れるけどいいね"),
-        "react_1" to arrayOf("💘 오늘 딱 필요했어요", "💘 Needed this today", "💘 今日ちょうど必要だった"),
-        "react_2" to arrayOf("💪 힘이 나요", "💪 Gives me strength", "💪 元気が出る"),
-        "cf_hide" to arrayOf("이 글 숨기기", "Hide this post", "この投稿を非表示"),
-        "cf_report" to arrayOf("신고하기", "Report", "通報する"),
-        "cf_hidden_toast" to arrayOf("글을 숨겼어요", "Post hidden", "非表示にしました"),
-        "cf_reported_toast" to arrayOf("신고가 접수됐어요. 따뜻한 고백소를 지켜 주셔서 고마워요.", "Reported. Thanks for keeping this place warm.", "通報を受け付けました。あたたかい場所を守ってくれてありがとう。"),
-        "cf_mine" to arrayOf("내 글", "Mine", "自分の投稿"),
-        "cf_just_now" to arrayOf("방금", "just now", "たった今"),
-        "cf_min_ago" to arrayOf("%d분 전", "%dm ago", "%d分前"),
-        "cf_hour_ago" to arrayOf("%d시간 전", "%dh ago", "%d時間前"),
-        "cf_day_ago" to arrayOf("%d일 전", "%dd ago", "%d日前"),
-        "cf_local_note" to arrayOf(
-            "지금은 이 기기 안에서만 보이는 체험판 고백소예요.",
-            "For now, this booth is a preview that lives only on this device.",
-            "今はこの端末の中だけで見られる体験版です。",
-        ),
-        "cf_unhide" to arrayOf("숨긴 글 %d개 다시 보기", "Show %d hidden post(s)", "非表示の投稿%d件を表示"),
 
         // 내 서재
         "lib_title" to arrayOf("📚 내 서재", "📚 My Library", "📚 わたしの本棚"),

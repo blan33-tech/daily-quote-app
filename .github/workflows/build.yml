@@ -6,6 +6,10 @@ on:
     paths-ignore:
       - 'quotes/**'
       - 'README.md'
+  pull_request:
+    paths-ignore:
+      - 'quotes/**'
+      - 'README.md'
   workflow_dispatch:
 
 permissions:
@@ -30,10 +34,14 @@ jobs:
         with:
           name: daily-quote-apk
           path: app/build/outputs/apk/release/*.apk
+      # PR에서는 빌드만 확인하고, main(정식) 또는 수동 실행(미리보기)일 때만 릴리스에 올립니다.
       - name: Publish APK to Releases
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: 오글 (빌드 ${{ github.run_number }})
-          make_latest: true
+          name: 오글 (빌드 ${{ github.run_number }})${{ github.ref != 'refs/heads/main' && ' · 미리보기' || '' }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          make_latest: ${{ github.ref == 'refs/heads/main' }}
           files: ogeul.apk

@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -52,10 +55,11 @@ import com.dongheon.dailyquote.Quotes
 import com.dongheon.dailyquote.data.AppStore
 import com.dongheon.dailyquote.data.Content
 import com.dongheon.dailyquote.i18n.t
-import com.dongheon.dailyquote.ui.Coral
 import com.dongheon.dailyquote.ui.DailyQuoteTheme
 import com.dongheon.dailyquote.ui.OgeulCard
-import com.dongheon.dailyquote.ui.SunsetBrush
+import com.dongheon.dailyquote.ui.DeepBrush
+import com.dongheon.dailyquote.ui.Ivory
+import com.dongheon.dailyquote.ui.SageMist
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
@@ -145,13 +149,18 @@ private fun RingScreen(
     val timeFmt = remember(locale) { DateTimeFormatter.ofPattern("h:mm", loc) }
     val dateText = remember(locale) { LocalDate.now().format(DateTimeFormatter.ofPattern(t("cal_day_pattern"), loc)) }
 
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFFFFD9C9), Color(0xFFFDFBF7))))
+            .background(Brush.verticalGradient(listOf(SageMist, Ivory))),
+        contentAlignment = Alignment.Center,
+    ) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
         if (preview) {
             Text(t("ring_preview"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
@@ -177,9 +186,10 @@ private fun RingScreen(
         Spacer(Modifier.height(36.dp))
         HoldToDismissButton(onDismiss)
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text(t("ring_snooze", WakeAlarms.SNOOZE_MINUTES))
+        OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(t("ring_snooze", WakeAlarms.SNOOZE_MINUTES), textAlign = TextAlign.Center)
         }
+    }
     }
 }
 
@@ -204,7 +214,7 @@ private fun HoldToDismissButton(onDone: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(32.dp))
             .background(Color.White)
             .pointerInput(Unit) {
@@ -222,14 +232,14 @@ private fun HoldToDismissButton(onDone: () -> Unit) {
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
                 .fillMaxWidth(fill.value.coerceAtLeast(0.001f))
-                .background(SunsetBrush)
+                .background(DeepBrush)
         )
         Text(
-            if (pressing) t("ring_holding") else "💖 " + t("ring_hold"),
-            color = if (fill.value > 0.5f) Color.White else Coral,
+            if (pressing) t("ring_holding") else "🌿 " + t("ring_hold"),
+            color = if (fill.value > 0.5f) Color.White else MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
     }
 }

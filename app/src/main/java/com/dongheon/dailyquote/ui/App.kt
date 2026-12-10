@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,8 +28,8 @@ import com.dongheon.dailyquote.data.Content
 import com.dongheon.dailyquote.i18n.t
 import java.time.LocalDate
 
-/** 하단 4탭: ☀ 오늘의 오글 / 🔮 해답서 / 💌 고백소 / 📚 내 서재 */
-private val tabs = listOf("☀" to "tab_today", "🔮" to "tab_answers", "💌" to "tab_confess", "📚" to "tab_library")
+/** 하단 3탭: ☀ 오늘의 오글 / 🔮 해답서 / 📚 내 서재 */
+private val tabs = listOf("☀" to "tab_today", "🔮" to "tab_answers", "📚" to "tab_library")
 
 @Composable
 fun DailyQuoteApp(
@@ -42,13 +43,13 @@ fun DailyQuoteApp(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 tabs.forEachIndexed { i, (emoji, key) ->
                     NavigationBarItem(
                         selected = tab == i,
                         onClick = { tab = i },
-                        icon = { Text(emoji, fontSize = 22.sp) },
-                        label = { Text(t(key), fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal) },
+                        icon = { Text(emoji, fontSize = with(LocalDensity.current) { 22.dp.toSp() }) },
+                        label = { FitText(t(key), fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal) },
                         colors = NavigationBarItemDefaults.colors(
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -62,7 +63,6 @@ fun DailyQuoteApp(
             when (tab) {
                 0 -> HomeScreen()
                 1 -> AnswerBookScreen()
-                2 -> ConfessionScreen()
                 else -> LibraryScreen(prefs, onReminderChanged)
             }
         }

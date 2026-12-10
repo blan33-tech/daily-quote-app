@@ -224,12 +224,12 @@ private fun CalendarSection() {
                     Spacer(Modifier.height(8.dp))
                     Mood.entries.forEach { m ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-                            Text("${m.emoji} ${moodLabel(m)}", modifier = Modifier.width(110.dp), style = MaterialTheme.typography.labelLarge)
+                            FitText("${m.emoji} ${moodLabel(m)}", modifier = Modifier.weight(0.38f), style = MaterialTheme.typography.labelLarge)
                             LinearProgressIndicator(
                                 progress = { counts[m]!! / max.toFloat() },
-                                modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)),
+                                modifier = Modifier.weight(0.42f).height(10.dp).clip(RoundedCornerShape(5.dp)),
                             )
-                            Text(t("cal_days", counts[m]!!), modifier = Modifier.width(56.dp), textAlign = TextAlign.End)
+                            FitText(t("cal_days", counts[m]!!), modifier = Modifier.weight(0.2f), textAlign = TextAlign.End)
                         }
                     }
                 }
@@ -322,8 +322,8 @@ private fun MyQuotesSection() {
 // ---------------- 위젯 미리보기 ----------------
 /** 위젯 색 테마: 배경 그라데이션, 글자색 */
 val WidgetThemes = listOf(
-    Triple(listOf(Color(0xFFFFFFFF), Color(0xFFF7F2E9)), Color(0xFF4A3F35), "Cream"),
-    Triple(listOf(Color(0xFFFF7E5F), Color(0xFFFEB47B)), Color.White, "Sunset"),
+    Triple(listOf(Color(0xFFFBF9F5), Color(0xFFF5F2EC)), Color(0xFF232623), "Ivory"),
+    Triple(listOf(Color(0xFF5E7D66), Color(0xFF6E8CA0)), Color.White, "Sage"),
     Triple(listOf(Color(0xFF2E2A3D), Color(0xFF4B3F6B)), Color(0xFFFFF3E0), "Night"),
     Triple(listOf(Color(0xFFDDEFE3), Color(0xFFBFE0CB)), Color(0xFF29473A), "Mint"),
     Triple(listOf(Color(0xFFFFE1EC), Color(0xFFFFC4D6)), Color(0xFF5A2D3C), "Peach"),
